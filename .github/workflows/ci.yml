@@ -48,3 +48,10 @@ jobs:
 
       - name: Test backend
         run: uv run --directory backend pytest
+
+      - name: Verify app secret boundary
+        run: |
+          ! grep -R -E '(GROQ_API_KEY|JWT_SECRET|POSTGRES_PASSWORD|sk-[A-Za-z0-9])' app
+
+      - name: Verify migrations
+        run: uv run --directory backend alembic upgrade head

@@ -1,10 +1,11 @@
 UV ?= uv
+DEV_PORT ?= 8552
 
 .PHONY: sync sync-app sync-generator sync-backend lock \
 	test test-app test-generator test-backend \
 	lint lint-app lint-generator lint-backend \
 	format-check format-check-app format-check-generator format-check-backend \
-	run-app run-backend \
+	dev run-app run-backend \
 	build-apk build-aab
 
 sync: sync-app sync-generator sync-backend
@@ -58,6 +59,24 @@ format-check-backend:
 
 run-app:
 	$(UV) run flet run app/main.py
+
+dev:
+	@command -v lsof >/dev/null || { echo "lsof is required to find processes listening on port $(DEV_PORT)"; exit 1; }
+	@pids="$$(lsof -tiTCP:$(DEV_PORT) -sTCP:LISTEN)"; \
+	if [ -n "$$pids" ]; then \
+		for pid in $$pids; do \
+			echo "Stopping PID $$pid listening on TCP port $(DEV_PORT)"; \
+			kill "$$pid" || exit 1; \
+		done; \
+		for attempt in 1 2 3 4 5; do \
+			[ -z "$$(lsof -tiTCP:$(DEV_PORT) -sTCP:LISTEN)" ] && break; \
+			sleep 1; \
+		done; \
+	fi; \
+	if [ -n "$$(lsof -tiTCP:$(DEV_PORT) -sTCP:LISTEN)" ]; then \
+		echo "Port $(DEV_PORT) is still occupied"; exit 1; \
+	fi
+	$(UV) run flet run --android --port $(DEV_PORT) app/main.py
 
 run-backend:
 	$(UV) run --directory backend uvicorn server.main:app --reload --port 8000

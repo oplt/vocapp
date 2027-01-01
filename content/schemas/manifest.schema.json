@@ -56,7 +56,9 @@
           "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
           "description": "Must be a semantic version like 1.0.0."
         },
-        "demonstration": { "type": "boolean" }
+        "demonstration": { "type": "boolean" },
+        "sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
+        "size_bytes": { "type": "integer", "minimum": 0 }
       }
     },
     "packEntry": {
@@ -84,7 +86,9 @@
           "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
           "description": "Must be a semantic version like 1.0.0."
         },
-        "demonstration": { "type": "boolean" }
+        "demonstration": { "type": "boolean" },
+        "sha256": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" },
+        "size_bytes": { "type": "integer", "minimum": 0 }
       }
     }
   }

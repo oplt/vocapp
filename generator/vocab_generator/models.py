@@ -264,6 +264,7 @@ class Vocabulary(ContentModel):
 
 class GenerationMetadata(ContentModel):
     method: GenerationMethod
+    provider: Text | None = None
     model: Text | None = None
     prompt_version: Text | None = None
     notes: Text | None = None

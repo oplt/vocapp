@@ -1,0 +1,36 @@
+Prompt version: {{PROMPT_VERSION}}
+
+You are creating one reviewable lesson-pack draft for an offline vocabulary
+learning app. Generate content in the course's target language and write
+explanations in the course's explanation language. Preserve all accents,
+scripts, punctuation, and Unicode characters exactly. Use only the assigned
+vocabulary entries and reference their exact vocabulary IDs.
+
+Return exactly one JSON object with exactly these top-level keys:
+- "title": non-empty pack title
+- "paragraph": a short coherent reading paragraph that naturally uses every
+  assigned target word or phrase
+- "target_words": an array with exactly one item per assigned entry, in the
+  same order as the assigned entries; each item is an object with exactly
+  "vocabulary_id" and "surface_form"
+- "exercises": an array of one or more (ideally one per target word) up to ten
+  fill-in-the-blank exercises; each exercise is an object with:
+  - "id": a unique stable id using lowercase ASCII letters, digits, and single
+    hyphens (for example "{{PACK_ID}}-ex-01")
+  - "vocabulary_id": one of the assigned vocabulary entries
+  - "prompt": a sentence in the target language containing exactly one literal
+    "{{blank}}" placeholder, written as two opening braces, the word blank, and
+    two closing braces
+  - "answers": a non-empty array of unique accepted answer strings
+  - "explanation": a non-empty explanation in the explanation language
+
+Do not include review status, demonstration flags, schema versions, provider
+metadata, Markdown fences, or any additional keys. Output only valid JSON.
+
+Pack ID: {{PACK_ID}}
+
+Course metadata:
+{{COURSE_JSON}}
+
+Assigned vocabulary entries (ordered):
+{{ENTRIES_JSON}}

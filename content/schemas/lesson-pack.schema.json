@@ -71,6 +71,7 @@
       "required": ["method"],
       "properties": {
         "method": { "enum": ["human", "llm", "hybrid"] },
+        "provider": { "$ref": "#/$defs/text" },
         "model": { "$ref": "#/$defs/text" },
         "prompt_version": { "$ref": "#/$defs/text" },
         "notes": { "$ref": "#/$defs/text" }

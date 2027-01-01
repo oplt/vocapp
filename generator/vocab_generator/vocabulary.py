@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import os
+import tempfile
 import unicodedata
 from collections.abc import Iterable
 from pathlib import Path
@@ -62,11 +64,34 @@ def dump_json(data: Any) -> str:
     return json.dumps(data, ensure_ascii=False, indent=2, sort_keys=False) + "\n"
 
 
-def write_json_file(path: Path | str, data: Any) -> Path:
+def atomic_write_text(path: Path | str, text: str) -> Path:
+    """Write UTF-8 text to a sibling temporary file and atomically replace the target."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(dump_json(data), encoding="utf-8")
+    temporary_name: str | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            dir=path.parent,
+            prefix=f".{path.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as handle:
+            temporary_name = handle.name
+            handle.write(text)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary_name, path)
+        temporary_name = None
+    finally:
+        if temporary_name is not None:
+            Path(temporary_name).unlink(missing_ok=True)
     return path
+
+
+def write_json_file(path: Path | str, data: Any) -> Path:
+    return atomic_write_text(path, dump_json(data))
 
 
 def save_vocabulary_file(path: Path | str, vocabulary: Vocabulary) -> Path:
@@ -78,6 +103,7 @@ def save_vocabulary_file(path: Path | str, vocabulary: Vocabulary) -> Path:
 
 __all__ = [
     "ContentValidationError",
+    "atomic_write_text",
     "build_vocabulary",
     "dump_json",
     "entries_by_id",

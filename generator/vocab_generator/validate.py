@@ -265,6 +265,16 @@ def _check_vocabulary_matches_course(
         )
 
 
+def validate_course_vocabulary(course: Course, vocabulary: Vocabulary) -> None:
+    """Raise ContentValidationError when a vocabulary does not fit its course."""
+    _check_vocabulary_matches_course(course, vocabulary)
+
+
+def validate_pack_for_course(pack: LessonPack, course: Course, vocabulary: Vocabulary) -> None:
+    """Raise ContentValidationError when a pack does not fit its course/vocabulary."""
+    _check_pack_matches_course(pack, course, vocabulary)
+
+
 def _check_pack_matches_course(
     pack: LessonPack,
     course: Course,

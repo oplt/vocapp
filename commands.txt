@@ -1,0 +1,24 @@
+
+agy --dangerously-skip-permissions
+opencode
+opencode auth logout
+kilo --auto
+kiro-cli chat --trust-all-tools
+kiro-cli logout
+openhands
+agent
+freebuff
+vibe --auto-approve
+copilot --allow-all-tools
+
+codegraph init
+
+app/build/outputs/apk/debug/app-debug.apk
+
+./gradlew :app:assembleDebug
+
+
+
+
+
+
