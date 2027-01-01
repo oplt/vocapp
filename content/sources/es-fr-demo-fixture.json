@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0",
+  "language": "es",
+  "entries": [
+    {
+      "id": "es-nino",
+      "source_order": 0,
+      "word": "niño",
+      "language": "es",
+      "translations": {
+        "fr": "enfant"
+      }
+    },
+    {
+      "id": "es-manana",
+      "source_order": 1,
+      "word": "mañana",
+      "language": "es",
+      "translations": {
+        "fr": "matin"
+      }
+    },
+    {
+      "id": "es-libro",
+      "source_order": 2,
+      "word": "libro",
+      "language": "es",
+      "translations": {
+        "fr": "livre"
+      }
+    },
+    {
+      "id": "es-leer",
+      "source_order": 3,
+      "word": "leer",
+      "language": "es",
+      "translations": {
+        "fr": "lire"
+      }
+    },
+    {
+      "id": "es-por-la-manana",
+      "source_order": 4,
+      "word": "por la mañana",
+      "language": "es",
+      "kind": "phrase",
+      "translations": {
+        "fr": "le matin"
+      }
+    }
+  ]
+}

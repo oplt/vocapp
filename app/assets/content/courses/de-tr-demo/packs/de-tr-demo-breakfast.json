@@ -1,0 +1,88 @@
+{
+  "schema_version": "1.0",
+  "id": "de-tr-demo-breakfast",
+  "course_id": "de-tr-demo",
+  "title": "Breakfast and walking (demonstration)",
+  "target_language": "de",
+  "explanation_language": "tr",
+  "content_version": "1.0.0",
+  "demonstration": true,
+  "generation": {
+    "method": "human",
+    "notes": "Original demonstration lesson written for vocab-learning-app."
+  },
+  "review": {
+    "status": "demonstration"
+  },
+  "paragraph": "Am Morgen esse ich ein schönes Frühstück in einem Café an der Straße. Das Frühstück ist nicht groß, aber es ist sehr schön. Danach gehe ich zu Fuß zur Schule, weil die Straße nicht weit ist. Mein Fuß ist müde.",
+  "target_words": [
+    {
+      "vocabulary_id": "de-fruehstueck",
+      "surface_form": "Frühstück"
+    },
+    {
+      "vocabulary_id": "de-strasse",
+      "surface_form": "Straße"
+    },
+    {
+      "vocabulary_id": "de-gross",
+      "surface_form": "groß"
+    },
+    {
+      "vocabulary_id": "de-schoen",
+      "surface_form": "schön"
+    },
+    {
+      "vocabulary_id": "de-zu-fuss-gehen",
+      "surface_form": "zu Fuß"
+    },
+    {
+      "vocabulary_id": "de-fuss",
+      "surface_form": "Mein Fuß"
+    }
+  ],
+  "exercises": [
+    {
+      "id": "de-demo-ex-1",
+      "vocabulary_id": "de-fruehstueck",
+      "prompt": "Am Morgen esse ich ein {{blank}}.",
+      "answers": ["Frühstück", "das Frühstück"],
+      "explanation": "Frühstück, sabah kahvaltısı anlamına gelir."
+    },
+    {
+      "id": "de-demo-ex-2",
+      "vocabulary_id": "de-strasse",
+      "prompt": "Das Café liegt an der {{blank}}.",
+      "answers": ["Straße", "die Straße"],
+      "explanation": "Straße, cadde veya sokak demektir; ß harfi ss gibi okunur."
+    },
+    {
+      "id": "de-demo-ex-3",
+      "vocabulary_id": "de-gross",
+      "prompt": "Das Frühstück ist nicht {{blank}}, aber es schmeckt gut.",
+      "answers": ["groß"],
+      "explanation": "groß, büyük demektir; ß harfi ss gibi okunur."
+    },
+    {
+      "id": "de-demo-ex-4",
+      "vocabulary_id": "de-schoen",
+      "prompt": "Das Frühstück ist sehr {{blank}}.",
+      "answers": ["schön"],
+      "explanation": "schön, güzel demektir; ö harfi Türkçedeki gibi okunur."
+    },
+    {
+      "id": "de-demo-ex-5",
+      "vocabulary_id": "de-zu-fuss-gehen",
+      "prompt": "Danach gehe ich {{blank}} zur Schule.",
+      "answers": ["zu Fuß", "zu Fuß gehen"],
+      "explanation": "zu Fuß gehen, yürüyerek gitmek demektir."
+    },
+    {
+      "id": "de-demo-ex-6",
+      "vocabulary_id": "de-fuss",
+      "prompt": "Mein {{blank}} ist müde.",
+      "answers": ["Fuß", "der Fuß"],
+      "explanation": "der Fuß, ayak demektir; çoğulu Füße'dir."
+    }
+  ]
+}

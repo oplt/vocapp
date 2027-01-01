@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vocab-learning-app.local/schemas/vocabulary.schema.json",
+  "title": "VocabularyList",
+  "description": "An ordered vocabulary list for one target language with translations into one or more explanation languages.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "language", "entries"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "language": { "$ref": "#/$defs/languageTag" },
+    "entries": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/entry" }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "Must be a stable ID: lower-case ASCII letters/digits separated by single hyphens."
+    },
+    "languageTag": {
+      "type": "string",
+      "pattern": "^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$",
+      "description": "Must be a BCP 47-style language tag."
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "source_order", "word", "language", "translations"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "source_order": { "type": "integer", "minimum": 0 },
+        "word": { "$ref": "#/$defs/text" },
+        "language": { "$ref": "#/$defs/languageTag" },
+        "kind": { "enum": ["word", "phrase"] },
+        "translations": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$"
+          },
+          "additionalProperties": { "$ref": "#/$defs/text" }
+        },
+        "part_of_speech": { "$ref": "#/$defs/text" },
+        "level": { "$ref": "#/$defs/text" },
+        "example": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["text"],
+          "properties": {
+            "text": { "$ref": "#/$defs/text" },
+            "translation": { "$ref": "#/$defs/text" }
+          }
+        },
+        "notes": { "$ref": "#/$defs/text" },
+        "inflected_forms": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/text" },
+          "uniqueItems": true
+        },
+        "regional_usage": { "$ref": "#/$defs/text" }
+      }
+    }
+  }
+}

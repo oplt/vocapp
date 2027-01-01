@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "id": "es-fr-demo",
+  "title": "Spanish basics (demonstration fixture)",
+  "target_language": "es",
+  "explanation_language": "fr",
+  "content_version": "1.0.0",
+  "source": {
+    "name": "Original fixture vocabulary",
+    "license": "CC0-1.0"
+  },
+  "demonstration": true,
+  "vocabulary_file": "vocabulary.json"
+}

@@ -1,0 +1,91 @@
+{
+  "schema_version": "1.0",
+  "id": "nl-en-demo-train",
+  "course_id": "nl-en-demo",
+  "title": "At the station (demonstration)",
+  "target_language": "nl",
+  "explanation_language": "en",
+  "content_version": "1.0.0",
+  "demonstration": true,
+  "generation": {
+    "method": "human",
+    "notes": "Original demonstration lesson written for vocab-learning-app."
+  },
+  "review": {
+    "status": "demonstration"
+  },
+  "paragraph": "Vanmorgen drink ik koffie in het café bij het station. Ik koop een kaartje en neem de trein naar de stad. Ik wil graag de trein nemen, dus ik wacht op het perron.",
+  "target_words": [
+    {
+      "vocabulary_id": "nl-cafe",
+      "surface_form": "café",
+      "notes": "Accent retained in the text."
+    },
+    {
+      "vocabulary_id": "nl-station",
+      "surface_form": "het station"
+    },
+    {
+      "vocabulary_id": "nl-kaartje",
+      "surface_form": "een kaartje",
+      "notes": "Indefinite article used in the paragraph."
+    },
+    {
+      "vocabulary_id": "nl-trein",
+      "surface_form": "de trein"
+    },
+    {
+      "vocabulary_id": "nl-nemen",
+      "surface_form": "neem",
+      "notes": "Present tense form of 'nemen'."
+    },
+    {
+      "vocabulary_id": "nl-trein-nemen",
+      "surface_form": "de trein nemen"
+    }
+  ],
+  "exercises": [
+    {
+      "id": "nl-demo-ex-1",
+      "vocabulary_id": "nl-cafe",
+      "prompt": "Vanmorgen drink ik koffie in het {{blank}} bij het station.",
+      "answers": ["café", "het café"],
+      "explanation": "Het café means the café; keep the accent on the final e."
+    },
+    {
+      "id": "nl-demo-ex-2",
+      "vocabulary_id": "nl-station",
+      "prompt": "De trein vertrekt vanaf het {{blank}}.",
+      "answers": ["station", "het station"],
+      "explanation": "Het station means the station."
+    },
+    {
+      "id": "nl-demo-ex-3",
+      "vocabulary_id": "nl-kaartje",
+      "prompt": "Ik koop een {{blank}} voor de trein.",
+      "answers": ["kaartje", "het kaartje"],
+      "explanation": "Een kaartje is a ticket; the diminutive ending is -je."
+    },
+    {
+      "id": "nl-demo-ex-4",
+      "vocabulary_id": "nl-trein",
+      "prompt": "Ik neem de {{blank}} naar de stad.",
+      "answers": ["trein", "de trein"],
+      "explanation": "De trein means the train."
+    },
+    {
+      "id": "nl-demo-ex-5",
+      "vocabulary_id": "nl-nemen",
+      "prompt": "Ik wil graag de trein {{blank}}.",
+      "answers": ["nemen"],
+      "explanation": "Nemen means to take; it follows the modal verb willen as an infinitive."
+    },
+    {
+      "id": "nl-demo-ex-6",
+      "vocabulary_id": "nl-trein-nemen",
+      "prompt": "Ik ga naar de stad en wil {{blank}}.",
+      "answers": ["de trein nemen", "nemen"],
+      "explanation": "De trein nemen is the phrase for to take the train."
+    }
+  ]
+}

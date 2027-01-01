@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vocab-learning-app.local/schemas/manifest.schema.json",
+  "title": "ContentManifest",
+  "description": "Index of all courses and lesson packs bundled with the offline app.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "courses", "packs"],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "courses": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/courseEntry" }
+    },
+    "packs": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/packEntry" }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "Must be a stable ID: lower-case ASCII letters/digits separated by single hyphens."
+    },
+    "languageTag": {
+      "type": "string",
+      "pattern": "^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$",
+      "description": "Must be a BCP 47-style language tag."
+    },
+    "relativePath": {
+      "type": "string",
+      "pattern": "^(?!\\.)(?!.*(?:^|/)\\.\\.(?:/|$))(?:[A-Za-z0-9._-]+/)*[A-Za-z0-9._-]+$",
+      "description": "Safe path relative to the content root."
+    },
+    "courseEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "path",
+        "title",
+        "target_language",
+        "explanation_language",
+        "content_version",
+        "demonstration"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "path": { "$ref": "#/$defs/relativePath" },
+        "title": { "type": "string", "minLength": 1 },
+        "target_language": { "$ref": "#/$defs/languageTag" },
+        "explanation_language": { "$ref": "#/$defs/languageTag" },
+        "content_version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+          "description": "Must be a semantic version like 1.0.0."
+        },
+        "demonstration": { "type": "boolean" }
+      }
+    },
+    "packEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "course_id",
+        "path",
+        "title",
+        "target_language",
+        "explanation_language",
+        "content_version",
+        "demonstration"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "course_id": { "$ref": "#/$defs/id" },
+        "path": { "$ref": "#/$defs/relativePath" },
+        "title": { "type": "string", "minLength": 1 },
+        "target_language": { "$ref": "#/$defs/languageTag" },
+        "explanation_language": { "$ref": "#/$defs/languageTag" },
+        "content_version": {
+          "type": "string",
+          "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+          "description": "Must be a semantic version like 1.0.0."
+        },
+        "demonstration": { "type": "boolean" }
+      }
+    }
+  }
+}

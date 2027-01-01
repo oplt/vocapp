@@ -1,0 +1,101 @@
+{
+  "schema_version": "1.0",
+  "language": "nl",
+  "entries": [
+    {
+      "id": "nl-cafe",
+      "source_order": 0,
+      "word": "café",
+      "language": "nl",
+      "kind": "word",
+      "translations": {
+        "en": "café"
+      },
+      "part_of_speech": "noun",
+      "level": "beginner",
+      "example": {
+        "text": "Wij drinken koffie in het café.",
+        "translation": "We drink coffee in the café."
+      },
+      "notes": "The final é keeps the accent in Dutch and English.",
+      "regional_usage": "Netherlands and Belgium"
+    },
+    {
+      "id": "nl-station",
+      "source_order": 1,
+      "word": "het station",
+      "language": "nl",
+      "kind": "phrase",
+      "translations": {
+        "en": "the station"
+      },
+      "part_of_speech": "noun phrase",
+      "level": "beginner",
+      "example": {
+        "text": "Het station is dichtbij.",
+        "translation": "The station is nearby."
+      }
+    },
+    {
+      "id": "nl-kaartje",
+      "source_order": 2,
+      "word": "het kaartje",
+      "language": "nl",
+      "kind": "phrase",
+      "translations": {
+        "en": "the ticket"
+      },
+      "part_of_speech": "noun phrase",
+      "level": "beginner",
+      "inflected_forms": ["kaartjes"],
+      "notes": "The diminutive form is common for a transport ticket."
+    },
+    {
+      "id": "nl-trein",
+      "source_order": 3,
+      "word": "de trein",
+      "language": "nl",
+      "kind": "phrase",
+      "translations": {
+        "en": "the train"
+      },
+      "part_of_speech": "noun phrase",
+      "level": "beginner",
+      "inflected_forms": ["treinen"],
+      "example": {
+        "text": "De trein vertrekt om negen uur.",
+        "translation": "The train departs at nine o'clock."
+      }
+    },
+    {
+      "id": "nl-nemen",
+      "source_order": 4,
+      "word": "nemen",
+      "language": "nl",
+      "kind": "word",
+      "translations": {
+        "en": "to take"
+      },
+      "part_of_speech": "verb",
+      "level": "beginner",
+      "inflected_forms": ["neem", "neemt", "nam", "genomen"],
+      "notes": "Used in the phrase 'de trein nemen'."
+    },
+    {
+      "id": "nl-trein-nemen",
+      "source_order": 5,
+      "word": "de trein nemen",
+      "language": "nl",
+      "kind": "phrase",
+      "translations": {
+        "en": "to take the train"
+      },
+      "part_of_speech": "verb phrase",
+      "level": "beginner",
+      "example": {
+        "text": "Ik wil graag de trein nemen.",
+        "translation": "I would like to take the train."
+      }
+    }
+  ]
+}

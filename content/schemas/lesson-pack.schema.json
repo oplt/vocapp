@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vocab-learning-app.local/schemas/lesson-pack.schema.json",
+  "title": "LessonPack",
+  "description": "A lesson pack with a short reading paragraph and fill-in-the-blank exercises for one course.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "course_id",
+    "title",
+    "target_language",
+    "explanation_language",
+    "content_version",
+    "demonstration",
+    "generation",
+    "review",
+    "paragraph",
+    "target_words",
+    "exercises"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "id": { "$ref": "#/$defs/id" },
+    "course_id": { "$ref": "#/$defs/id" },
+    "title": { "type": "string", "minLength": 1 },
+    "target_language": { "$ref": "#/$defs/languageTag" },
+    "explanation_language": { "$ref": "#/$defs/languageTag" },
+    "content_version": { "$ref": "#/$defs/contentVersion" },
+    "demonstration": { "type": "boolean" },
+    "generation": { "$ref": "#/$defs/generation" },
+    "review": { "$ref": "#/$defs/review" },
+    "paragraph": { "type": "string", "minLength": 1 },
+    "target_words": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 10,
+      "items": { "$ref": "#/$defs/targetWord" }
+    },
+    "exercises": {
+      "type": "array",
+      "minItems": 5,
+      "maxItems": 10,
+      "items": { "$ref": "#/$defs/exercise" }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "Must be a stable ID: lower-case ASCII letters/digits separated by single hyphens."
+    },
+    "languageTag": {
+      "type": "string",
+      "pattern": "^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$",
+      "description": "Must be a BCP 47-style language tag."
+    },
+    "contentVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "description": "Must be a semantic version like 1.0.0."
+    },
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "generation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method"],
+      "properties": {
+        "method": { "enum": ["human", "llm", "hybrid"] },
+        "model": { "$ref": "#/$defs/text" },
+        "prompt_version": { "$ref": "#/$defs/text" },
+        "notes": { "$ref": "#/$defs/text" }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status"],
+      "properties": {
+        "status": {
+          "enum": ["draft", "machine_validated", "human_reviewed", "published", "demonstration"]
+        },
+        "reviewer": { "$ref": "#/$defs/text" },
+        "reviewed_at": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(?:T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:Z|[+-][0-9]{2}:[0-9]{2}))?$"
+        }
+      }
+    },
+    "targetWord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["vocabulary_id", "surface_form"],
+      "properties": {
+        "vocabulary_id": { "$ref": "#/$defs/id" },
+        "surface_form": { "$ref": "#/$defs/text" },
+        "notes": { "$ref": "#/$defs/text" }
+      }
+    },
+    "exercise": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "vocabulary_id", "prompt", "answers", "explanation"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "vocabulary_id": { "$ref": "#/$defs/id" },
+        "prompt": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\{\\{blank\\}\\}"
+        },
+        "answers": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/text" },
+          "uniqueItems": true
+        },
+        "explanation": { "$ref": "#/$defs/text" }
+      }
+    }
+  }
+}

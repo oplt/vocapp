@@ -1,0 +1,86 @@
+{
+  "schema_version": "1.0",
+  "id": "es-fr-demo-morning",
+  "course_id": "es-fr-demo",
+  "title": "Morning reading (demonstration fixture)",
+  "target_language": "fr",
+  "explanation_language": "fr",
+  "content_version": "1.0.0",
+  "demonstration": true,
+  "generation": {
+    "method": "human"
+  },
+  "review": {
+    "status": "demonstration"
+  },
+  "paragraph": "Por la mañana, el niño lee un libro en casa. El niño quiere leer otro libro por la mañana.",
+  "target_words": [
+    {
+      "vocabulary_id": "es-nino",
+      "surface_form": "niño"
+    },
+    {
+      "vocabulary_id": "es-manana",
+      "surface_form": "mañana"
+    },
+    {
+      "vocabulary_id": "es-libro",
+      "surface_form": "libro"
+    },
+    {
+      "vocabulary_id": "es-leer",
+      "surface_form": "lee"
+    },
+    {
+      "vocabulary_id": "es-por-la-manana",
+      "surface_form": "por la mañana"
+    }
+  ],
+  "exercises": [
+    {
+      "id": "es-fixture-ex-1",
+      "vocabulary_id": "es-nino",
+      "prompt": "El {{blank}} lee un libro.",
+      "answers": [
+        "niño"
+      ],
+      "explanation": "niño means enfant."
+    },
+    {
+      "id": "es-fixture-ex-2",
+      "vocabulary_id": "es-manana",
+      "prompt": "La {{blank}} est claire.",
+      "answers": [
+        "mañana"
+      ],
+      "explanation": "mañana means matin."
+    },
+    {
+      "id": "es-fixture-ex-3",
+      "vocabulary_id": "es-libro",
+      "prompt": "El niño lee un {{blank}}.",
+      "answers": [
+        "libro"
+      ],
+      "explanation": "libro means livre."
+    },
+    {
+      "id": "es-fixture-ex-4",
+      "vocabulary_id": "es-leer",
+      "prompt": "El niño quiere {{blank}} un libro.",
+      "answers": [
+        "leer"
+      ],
+      "explanation": "leer means lire."
+    },
+    {
+      "id": "es-fixture-ex-5",
+      "vocabulary_id": "es-por-la-manana",
+      "prompt": "{{blank}}, el niño lee un libro.",
+      "answers": [
+        "por la mañana"
+      ],
+      "explanation": "por la mañana means le matin."
+    }
+  ]
+}

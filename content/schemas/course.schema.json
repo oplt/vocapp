@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vocab-learning-app.local/schemas/course.schema.json",
+  "title": "Course",
+  "description": "A language-learning course pairing a target language with an explanation language.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "title",
+    "target_language",
+    "explanation_language",
+    "content_version",
+    "source",
+    "demonstration",
+    "vocabulary_file"
+  ],
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "id": { "$ref": "#/$defs/id" },
+    "title": { "type": "string", "minLength": 1 },
+    "description": { "type": "string", "minLength": 1 },
+    "target_language": { "$ref": "#/$defs/languageTag" },
+    "explanation_language": { "$ref": "#/$defs/languageTag" },
+    "proficiency_level": { "type": "string", "minLength": 1 },
+    "content_version": { "$ref": "#/$defs/contentVersion" },
+    "source": { "$ref": "#/$defs/source" },
+    "demonstration": { "type": "boolean" },
+    "vocabulary_file": { "$ref": "#/$defs/relativePath" },
+    "tags": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "description": "Must be a stable ID: lower-case ASCII letters/digits separated by single hyphens."
+    },
+    "languageTag": {
+      "type": "string",
+      "pattern": "^[A-Za-z]{2,8}(?:-[A-Za-z0-9]{1,8})*$",
+      "description": "Must be a BCP 47-style language tag."
+    },
+    "contentVersion": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "description": "Must be a semantic version like 1.0.0."
+    },
+    "relativePath": {
+      "type": "string",
+      "pattern": "^(?!\\.)(?!.*(?:^|/)\\.\\.(?:/|$))(?:[A-Za-z0-9._-]+/)*[A-Za-z0-9._-]+$",
+      "description": "Safe path relative to the document directory."
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "license"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "license": { "type": "string", "minLength": 1 },
+        "url": { "type": "string", "pattern": "^https?://" },
+        "attribution": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

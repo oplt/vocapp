@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0",
+  "courses": [
+    {
+      "id": "nl-en-demo",
+      "path": "courses/nl-en-demo/course.json",
+      "title": "Dutch basics (demonstration)",
+      "target_language": "nl",
+      "explanation_language": "en",
+      "content_version": "1.0.0",
+      "demonstration": true
+    },
+    {
+      "id": "de-tr-demo",
+      "path": "courses/de-tr-demo/course.json",
+      "title": "German basics (demonstration)",
+      "target_language": "de",
+      "explanation_language": "tr",
+      "content_version": "1.0.0",
+      "demonstration": true
+    }
+  ],
+  "packs": [
+    {
+      "id": "nl-en-demo-train",
+      "course_id": "nl-en-demo",
+      "path": "courses/nl-en-demo/packs/nl-en-demo-train.json",
+      "title": "At the station (demonstration)",
+      "target_language": "nl",
+      "explanation_language": "en",
+      "content_version": "1.0.0",
+      "demonstration": true
+    },
+    {
+      "id": "de-tr-demo-breakfast",
+      "course_id": "de-tr-demo",
+      "path": "courses/de-tr-demo/packs/de-tr-demo-breakfast.json",
+      "title": "Breakfast and walking (demonstration)",
+      "target_language": "de",
+      "explanation_language": "tr",
+      "content_version": "1.0.0",
+      "demonstration": true
+    }
+  ]
+}

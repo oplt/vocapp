@@ -1,0 +1,102 @@
+{
+  "schema_version": "1.0",
+  "language": "de",
+  "entries": [
+    {
+      "id": "de-fruehstueck",
+      "source_order": 0,
+      "word": "Frühstück",
+      "language": "de",
+      "kind": "word",
+      "translations": {
+        "tr": "kahvaltı"
+      },
+      "part_of_speech": "noun",
+      "level": "beginner",
+      "example": {
+        "text": "Das Frühstück ist fertig.",
+        "translation": "Kahvaltı hazır."
+      },
+      "notes": "Das Substantiv wird großgeschrieben und enthält die Umlaute ü und ü."
+    },
+    {
+      "id": "de-strasse",
+      "source_order": 1,
+      "word": "Straße",
+      "language": "de",
+      "kind": "word",
+      "translations": {
+        "tr": "cadde, sokak"
+      },
+      "part_of_speech": "noun",
+      "level": "beginner",
+      "inflected_forms": ["Straßen"],
+      "example": {
+        "text": "Die Straße ist lang.",
+        "translation": "Cadde uzun."
+      },
+      "notes": "Das Eszett ß wird wie ss ausgesprochen."
+    },
+    {
+      "id": "de-gross",
+      "source_order": 2,
+      "word": "groß",
+      "language": "de",
+      "kind": "word",
+      "translations": {
+        "tr": "büyük"
+      },
+      "part_of_speech": "adjective",
+      "level": "beginner",
+      "inflected_forms": ["größer", "größte"],
+      "notes": "Die Steigerungsformen ändern den Vokal zu ö."
+    },
+    {
+      "id": "de-schoen",
+      "source_order": 3,
+      "word": "schön",
+      "language": "de",
+      "kind": "word",
+      "translations": {
+        "tr": "güzel"
+      },
+      "part_of_speech": "adjective",
+      "level": "beginner",
+      "inflected_forms": ["schöner", "schönste"],
+      "example": {
+        "text": "Das Wetter ist schön.",
+        "translation": "Hava güzel."
+      }
+    },
+    {
+      "id": "de-zu-fuss-gehen",
+      "source_order": 4,
+      "word": "zu Fuß gehen",
+      "language": "de",
+      "kind": "phrase",
+      "translations": {
+        "tr": "yürüyerek gitmek"
+      },
+      "part_of_speech": "verb phrase",
+      "level": "beginner",
+      "example": {
+        "text": "Wir gehen zu Fuß zur Schule.",
+        "translation": "Okula yürüyerek gidiyoruz."
+      }
+    },
+    {
+      "id": "de-fuss",
+      "source_order": 5,
+      "word": "der Fuß",
+      "language": "de",
+      "kind": "phrase",
+      "translations": {
+        "tr": "ayak"
+      },
+      "part_of_speech": "noun phrase",
+      "level": "beginner",
+      "inflected_forms": ["Füße"],
+      "notes": "In 'zu Fuß gehen' erscheint das Wort ohne Artikel."
+    }
+  ]
+}

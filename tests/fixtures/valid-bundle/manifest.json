@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0",
+  "courses": [
+    {
+      "id": "es-fr-demo",
+      "path": "courses/es-fr-demo/course.json",
+      "title": "Spanish basics (demonstration fixture)",
+      "target_language": "es",
+      "explanation_language": "fr",
+      "content_version": "1.0.0",
+      "demonstration": true
+    }
+  ],
+  "packs": [
+    {
+      "id": "es-fr-demo-morning",
+      "course_id": "es-fr-demo",
+      "path": "courses/es-fr-demo/packs/es-fr-demo-morning.json",
+      "title": "Morning reading (demonstration fixture)",
+      "target_language": "es",
+      "explanation_language": "fr",
+      "content_version": "1.0.0",
+      "demonstration": true
+    }
+  ]
+}
