@@ -21,14 +21,23 @@ packages (`fastapi`, `sqlalchemy`, `psycopg`, `alembic`) are not dependencies
 of the mobile app package. Do not add `requirements.txt` files; use the
 project-local `pyproject.toml` and `uv.lock`.
 
+### What ships in the mobile app
+
+The mobile app package contains `app/` and its bundled assets under
+`app/assets/` (starting with the content manifest and empty content/image
+directories). It does not ship the generator, backend, developer tests,
+documentation, content source lists, unreviewed drafts, or development tools.
+No API keys, `.env` files, local databases, or signing keys are included in the
+mobile app or its packaged assets.
+
 ## Prerequisites
 
 - [uv](https://docs.astral.sh/uv/) (this repository was configured with
   uv 0.14.0)
 - Python 3.14 available to uv (the existing `.venv` directories use Python
   3.14)
-- Flutter and Android SDK/toolchain for Android builds (Flet can assist with
-  SDK setup; builds are not possible without them)
+- Flutter and Android SDK/toolchain for Android builds (not required for local
+  development, tests, linting, or the backend health check)
 
 `uv sync` reuses the existing `.venv` in each project directory. Do not create
 additional virtual environments. If your shell has `VIRTUAL_ENV` pointing at
@@ -81,17 +90,21 @@ uv lock --directory generator --check
 uv lock --directory backend --check
 ```
 
+No real API credentials are required for setup, tests, linting, or the backend
+health endpoint. Copy `.env.example` to `.env` only when working with optional
+provider or database settings for later phases.
+
 ## Execution
 
 ### Mobile app (root project, `.venv`)
 
-Run on desktop for development:
+Run the minimal Flet shell on desktop for development:
 
 ```bash
 uv run flet run app/main.py
 ```
 
-Run in a web browser:
+Run it in a web browser:
 
 ```bash
 uv run flet run --web app/main.py
@@ -99,20 +112,11 @@ uv run flet run --web app/main.py
 
 ### Content generator (`generator/.venv`)
 
-The console script is `vocab-generator`:
-
-```bash
-uv run --directory generator vocab-generator --help
-```
-
-You can also invoke the module directly:
-
-```bash
-uv run --directory generator python -m vocab_generator.cli --help
-```
-
-Provider credentials are read from the environment (see `.env.example`). Never
-commit real keys or expose them in the app.
+The generator is an independent uv project. Its content-format and CLI
+implementation is built in later roadmap phases; Phase 0 provides the
+environment, locked dependencies, packaging metadata, and package smoke test.
+Provider credentials will be read from the environment (see `.env.example`) by
+developer tooling only and must never be exposed in the mobile app.
 
 ### Backend (`backend/.venv`)
 
@@ -122,12 +126,15 @@ Run the API locally:
 uv run --directory backend uvicorn server.main:app --reload --port 8000
 ```
 
-The health endpoint is intended at `http://127.0.0.1:8000/health`. Database
-migrations use Alembic:
+Check the health endpoint:
 
 ```bash
-uv run --directory backend alembic upgrade head
+curl http://127.0.0.1:8000/health
+# {"status":"ok"}
 ```
+
+The health endpoint requires no database or credentials. Account sync and
+database migrations are not part of Phase 0.
 
 ## Testing and quality checks
 
@@ -160,6 +167,15 @@ make lint          # lint all three projects
 make format-check  # check formatting in all three projects
 ```
 
+The tests use Flet's in-process control construction and FastAPI's
+`TestClient`; no real provider API keys or external services are needed.
+
+## CI
+
+`.github/workflows/ci.yml` installs the three locked environments on
+`ubuntu-latest` with `setup-uv`, then runs ruff checks/format checks and pytest
+for each project. It requires no secrets and no paid services.
+
 ## Builds
 
 ### Android app (from repository root)
@@ -177,7 +193,8 @@ uv run flet build apk --split-per-abi
 
 Android builds require a configured Flutter/Android SDK and signing
 configuration for release artifacts. Signing keys must not be committed.
-See `docs/android-build.md` for packaging details and preconditions.
+These builds are not run in CI; local build prerequisites and signing steps
+must be verified before producing release artifacts.
 
 ### Other Flet targets
 
@@ -189,7 +206,7 @@ uv run flet build linux
 uv run flet build ipa
 ```
 
-### Python packages and backend container
+### Python packages
 
 Build the project wheels with uv:
 
@@ -199,17 +216,10 @@ uv build --directory generator
 uv build --directory backend
 ```
 
-If a deployment platform requires a container, build the backend image after
-populating `backend/Dockerfile`:
-
-```bash
-docker build -t vocab-learning-backend backend
-```
-
 ## Repository layout
 
 ```
-app/                  Flet mobile application code
+app/                  Flet mobile application code and bundled assets
 content/              Versioned content schemas, sources, drafts, published packs
 generator/            Independent content-generation uv project
 backend/              Independent optional backend uv project

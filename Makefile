@@ -4,7 +4,7 @@ UV ?= uv
 	test test-app test-generator test-backend \
 	lint lint-app lint-generator lint-backend \
 	format-check format-check-app format-check-generator format-check-backend \
-	run-app run-generator run-backend \
+	run-app run-backend \
 	build-apk build-aab
 
 sync: sync-app sync-generator sync-backend
@@ -58,9 +58,6 @@ format-check-backend:
 
 run-app:
 	$(UV) run flet run app/main.py
-
-run-generator:
-	$(UV) run --directory generator vocab-generator --help
 
 run-backend:
 	$(UV) run --directory backend uvicorn server.main:app --reload --port 8000

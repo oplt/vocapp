@@ -1,0 +1,60 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+*.cer
+*.jks
+*.keystore
+key.properties
+*.mobileprovision
+
+# Editor and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Python caches and tooling
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+*.egg-info/
+
+# Flet and build outputs
+.flet/
+build/
+dist/
+.dart_tool/
+.gradle/
+local.properties
+*.apk
+*.aab
+*.ipa
+*.xcarchive
+*.dSYM/
+
+# Local databases and learner data
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.db
+*.db-wal
+*.db-shm
+
+# Generated or unreviewed content drafts
+content/drafts/*
+!content/drafts/.gitkeep

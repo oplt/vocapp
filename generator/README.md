@@ -4,6 +4,10 @@ Standalone uv project for validating vocabulary lists and generating,
 reviewing, and publishing lesson packs. It is never packaged with the mobile
 app.
 
+Phase 0 provides the independent environment, locked dependencies, packaging
+metadata, and an import smoke test. The generator's content formats and CLI
+are implemented in later roadmap phases.
+
 ## Setup
 
 From the repository root:
@@ -26,17 +30,6 @@ uv lock --directory generator
 uv lock --directory generator --check
 ```
 
-## Run
-
-```bash
-uv run --directory generator vocab-generator --help
-# or
-uv run --directory generator python -m vocab_generator.cli --help
-```
-
-The provider reads credentials from the environment; tests use a fake
-provider and never require a paid API key.
-
 ## Tests and lint
 
 ```bash
@@ -44,6 +37,8 @@ uv run --directory generator pytest
 uv run --directory generator ruff check vocab_generator ../tests/generator
 uv run --directory generator ruff format --check vocab_generator ../tests/generator
 ```
+
+Tests never require a paid API key or network access.
 
 ## Build
 

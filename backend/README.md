@@ -4,6 +4,9 @@ Optional FastAPI and PostgreSQL service for account and synchronization
 features. It is an independent uv project and is not part of the mobile app
 package.
 
+Phase 0 provides a minimal FastAPI app with a `GET /health` endpoint. Account
+sync and database migrations are implemented in later roadmap phases.
+
 ## Setup
 
 From the repository root:
@@ -38,12 +41,11 @@ uv lock --directory backend --check
 uv run --directory backend uvicorn server.main:app --reload --port 8000
 ```
 
-Health check: `GET http://127.0.0.1:8000/health`.
-
-Database migrations:
+Health check (no database or credentials required):
 
 ```bash
-uv run --directory backend alembic upgrade head
+curl http://127.0.0.1:8000/health
+# {"status":"ok"}
 ```
 
 ## Tests and lint
@@ -58,11 +60,4 @@ uv run --directory backend ruff format --check server ../tests/backend
 
 ```bash
 uv build --directory backend
-```
-
-If a deployment platform needs a container, populate `backend/Dockerfile` and
-build with:
-
-```bash
-docker build -t vocab-learning-backend backend
 ```
