@@ -32,6 +32,11 @@
     "generation": { "$ref": "#/$defs/generation" },
     "review": { "$ref": "#/$defs/review" },
     "paragraph": { "type": "string", "minLength": 1 },
+    "topics": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/text" },
+      "uniqueItems": true
+    },
     "target_words": {
       "type": "array",
       "minItems": 5,

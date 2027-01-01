@@ -144,6 +144,15 @@ def test_exercise_requires_exactly_one_blank() -> None:
     )
 
 
+def test_lesson_pack_topics_must_be_unique() -> None:
+    pack_data = _valid_pack_data()
+    pack_data["topics"] = ["Travel", "travel"]
+    _expect_error(
+        lambda: parse_lesson_pack(pack_data),
+        "topics must not contain duplicates",
+    )
+
+
 def test_malformed_vocabulary_reference_fails_cross_document_check(tmp_path: Path) -> None:
     bundle = _copy_valid_bundle(tmp_path)
     pack_path = bundle / "courses" / "es-fr-demo" / "packs" / "es-fr-demo-morning.json"

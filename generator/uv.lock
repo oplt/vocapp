@@ -431,6 +431,21 @@ wheels = [
 ]
 
 [[package]]
+name = "vocab-content-contract"
+version = "0.1.0"
+source = { directory = "../content-contract" }
+dependencies = [
+    { name = "jsonschema" },
+    { name = "pydantic" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "jsonschema", specifier = ">=4.26.0" },
+    { name = "pydantic", specifier = ">=2.14.4" },
+]
+
+[[package]]
 name = "vocab-generator"
 version = "0.1.0"
 source = { editable = "." }
@@ -439,6 +454,7 @@ dependencies = [
     { name = "httpx" },
     { name = "jsonschema" },
     { name = "pydantic" },
+    { name = "vocab-content-contract" },
 ]
 
 [package.dev-dependencies]
@@ -453,6 +469,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.29.0" },
     { name = "jsonschema", specifier = ">=4.26.0" },
     { name = "pydantic", specifier = ">=2.14.4" },
+    { name = "vocab-content-contract", directory = "../content-contract" },
 ]
 
 [package.metadata.requires-dev]

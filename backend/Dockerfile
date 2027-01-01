@@ -7,7 +7,9 @@ COPY backend/pyproject.toml backend/uv.lock backend/README.md ./
 COPY backend/server ./server
 COPY backend/migrations ./migrations
 COPY backend/alembic.ini ./
-COPY app/assets/content ./app/assets/content
+COPY app/assets/content ./assets/content
+COPY content/schemas ./content/schemas
+COPY content-contract /content-contract
 
 RUN uv sync --locked --no-dev
 

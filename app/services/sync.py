@@ -15,10 +15,12 @@ class ReviewEvent:
     occurred_at: datetime
     device_id: str
     received_at: datetime
+    payload: dict[str, object] | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class ReviewState:
+    course_id: str
     word_id: str
     review_count: int
     correct_count: int
@@ -43,17 +45,26 @@ def event_sort_key(event: ReviewEvent) -> tuple[datetime, datetime, str]:
     return (event.occurred_at, event.received_at, event.event_id)
 
 
-def recompute_review_state(events: Iterable[ReviewEvent]) -> dict[str, ReviewState]:
+def recompute_review_state(
+    events: Iterable[ReviewEvent],
+) -> dict[tuple[str, str], ReviewState]:
     ordered = sorted(deduplicate_events(events), key=event_sort_key)
-    state: dict[str, ReviewState] = {}
+    state: dict[tuple[str, str], ReviewState] = {}
     for event in ordered:
-        current = state.get(event.word_id)
+        identity = (event.course_id, event.word_id)
+        current = state.get(identity)
         if current is None:
-            state[event.word_id] = ReviewState(
-                event.word_id, 1, int(event.rating >= 3), event.rating, event.occurred_at
+            state[identity] = ReviewState(
+                event.course_id,
+                event.word_id,
+                1,
+                int(event.rating >= 3),
+                event.rating,
+                event.occurred_at,
             )
         else:
-            state[event.word_id] = ReviewState(
+            state[identity] = ReviewState(
+                event.course_id,
                 event.word_id,
                 current.review_count + 1,
                 current.correct_count + int(event.rating >= 3),
@@ -73,5 +84,5 @@ class LocalFirstSync:
     def merge_download(self, events: Iterable[ReviewEvent]) -> int:
         return sum(1 for event in events if self.store.add_event(event))
 
-    def state(self) -> dict[str, ReviewState]:
+    def state(self) -> dict[tuple[str, str], ReviewState]:
         return recompute_review_state(self.store.list_events())

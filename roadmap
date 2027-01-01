@@ -1,605 +1,91 @@
-# Build a production-ready multilingual vocabulary learning app
+2. Bugs, errors, and risks
+P0 — Complete the learning and review loop
+The app cannot yet teach a lesson.
+The current shell has no route into the bundled content, and the screen files are empty.
+The shell test verifies the title and tagline, so it does not demonstrate that a learner can complete a lesson. See main.py and test_app_shell.py.
+
+Solution: implement one vertical slice:
+1. Open the  demo course offline.
+2. Read its paragraph and words.
+3. Answer exercises and see explanations.
+4. Save progress locally.
+5. Close and reopen the app.
+6. Review a due word.
+Add a test for that entire journey, then expand the catalog.
+
+P0 — Review scheduling is not persisted end to end
+The scheduler returns an interval, repetition count, ease, and next date.
+The progress repository stores only repetitions and interval; the review event recorder does not update the scheduler state.
+Consequently, the existing pieces do not provide a persistent due queue.
+
+Solution: add a word_review_state table with at least course ID, word ID, due time, interval, repetitions, ease, and scheduler version. Write the event and updated state in one SQLite transaction. Decide whether the app uses the current correct/incorrect scheduler or a four-rating scheduler before implementing the pictured Again / Hard / Good / Easy buttons.
+
+P1 — Interrupted downloads can be corrupted on resume
+ContentDownloadManager sends a Range header after an interruption and opens the partial file in append mode.
+It does not check whether the server actually returned 206 Partial Content with a matching Content-Range. A server that ignores the header and returns 200 OK can cause the full file to be appended to the partial file.
+
+The same implementation also:
+- Keys download state by course_id, although a course can contain multiple files.
+- Accepts an absolute relative_path: content_directory / absolute_path resolves to the absolute path.
+- Makes the checksum optional and does not validate lesson JSON before marking the download ready.
+- Does not explicitly close the HTTP response.
+Solution: key state by course and file/version, reject absolute and escaping paths after resolving them, check the response status and range, and restart from zero when resume is unsupported. Require a trusted checksum for published downloads, validate content before installation, and use a context manager for the response. Add tests for a server returning 200 after a range request, a mismatched range, two files in one course, an interrupted write, and path escape attempts.
+
+P1 — Sync can skip events under concurrent database transactions
+The sync download endpoint advances its cursor using an auto-incremented database ID. With PostgreSQL, IDs can be allocated before their transactions commit. If a later ID commits and is downloaded first, a slower transaction with an earlier ID can become visible after the client has advanced past it.
+
+Solution: use a sync feed with a proven commit-safe cursor design, or serialize event publication per account and assign feed positions in that serialized transaction. Add a PostgreSQL integration test that deliberately commits two uploads out of order. Avoid treating an auto-increment ID alone as proof of commit order.
+
+The upload endpoint also checks for an existing event before inserting it. Concurrent uploads can both pass the check, leaving the database uniqueness constraint to reject one transaction.
+
+Solution: use a database-level idempotent insert such as PostgreSQL INSERT ... ON CONFLICT, return clear accepted/duplicate results, and test concurrent retries.
+
+P1 — Generation jobs can be lost or cancellation overwritten
+The backend submits jobs to an in-process ThreadPoolExecutor. A process restart can leave queued or running records without a worker. In the generation runner, cancellation is checked before a provider call, but a cancellation during that call can be overwritten by the later success update.
+
+Solution: for an early deployment, use a small database-backed job worker with atomic claim, lease/timeout, restart recovery, and a conditional final update that does not overwrite cancelled. Move to a dedicated queue only when deployment scale justifies it. A provider call already in progress may still incur cost even if the user cancels.
+P1 — Server-generated content needs stronger validation
+The backend’s validate_generated_pack checks some top-level fields, counts, and blank markers, but does not apply the full content schema or establish that output matches the requested course, words, languages, references, and accepted answers. The Groq prompt also asks for a pack without including the full expected schema.
+
+Solution: reuse the same versioned content contract and semantic validation used by the generator. Supply the schema and selected vocabulary IDs to the model, then validate the output against the request. Keep generated output in draft status until review; never publish it merely because it parses.
+
+P1 — Generation limits are not reliable spending limits
+The generation limit checks count existing jobs and successful cost_units, then the endpoint creates a job separately. Concurrent requests can pass the checks together. Retries and failed provider requests can also incur costs without increasing the success-based cost counter.
+
+Solution: reserve quota atomically before accepting work, enforce provider-side budgets where available, record attempts and actual usage when the provider supplies it, and bound the queue. Treat the current limits as development safeguards rather than a production billing control.
+
+P2 — Course identity is lost when rebuilding review state
+recompute_review_state() groups events by word_id alone, even though events also contain course_id. If two courses use the same word ID, their review histories are merged.
+
+Solution: use (course_id, word_id) consistently in SQLite keys, sync reconstruction, and UI queries, unless the content contract explicitly guarantees globally unique word IDs across all courses.
+
+P2 — Account and deployment hardening
+The backend has basic registration and login, but before exposing it publicly I recommend authentication rate limits, secure mobile token storage, password reset and email verification, and clear account deletion behavior. Also use Alembic migrations as the deployment path: startup currently invokes Base.metadata.create_all, which creates missing tables but does not upgrade existing schemas. See backend main.py.
+3. Speed and scalability recommendations
+The current app is too incomplete to identify measured UI bottlenecks. First instrument startup, lesson opening, database operations, download/import time, and scrolling on a modest Android device.
+Area	Recommendation	Why
+Lesson lists	Use ft.ListView with on-demand rendering and load a limited page of records at a time.	Avoid constructing thousands of Flet controls. Flet specifically recommends ListView for large lists. Flet
+Search	Debounce input by roughly 200–300 ms, query indexed SQLite fields, and cap results. Add full-text search only if measurement justifies it.	Prevent a query and UI rebuild on every keystroke.
+Network	Use asynchronous requests for sync and content downloads, with timeouts, cancellation, bounded concurrency, and retries with backoff.	Keeps network waits away from interactive work.
+Blocking operations	Move blocking file/network work to a small worker thread when necessary. Create and use each SQLite connection in the appropriate thread; do not casually share a connection between threads.	Prevents freezes without introducing database thread errors.
+SQLite	Initialize and migrate once at startup, use transactions for related writes, and index the due queue, such as (course_id, due_at).	Avoid repeated setup and full-table scans.
+Pack cache	Cache a small number of parsed lesson packs by (pack_id, content_version); invalidate on installation of a new version.	Avoids repeatedly parsing the same JSON without retaining the entire curriculum in memory.
+Download progress	Update the database and UI at a throttled interval or after a reasonable byte threshold, rather than committing after every chunk.	Reduces write and redraw overhead for large downloads.
+Backend content	Cache the parsed manifest and checksums, invalidating when the published manifest changes.	The current load_manifest() reads the manifest and evaluates file hashes on requests. In particular, Python evaluates setdefault arguments even if the key already exists.
+Backend sync	Replace per-event existence queries with batch idempotent inserts and add an account/cursor index supported by query plans.	Reduces database round trips during large sync batches.
+LLM generation	Use bounded concurrent jobs and reuse an HTTP client in the worker. Respect provider rate limits and retry only retryable failures.	Improves throughput without creating an uncontrolled queue or cost spike.
+Asyncio, threads, or processes?
+- asyncio: best first choice for multiple network waits and sync orchestration.
+- Threads: useful for blocking libraries or file operations that cannot be made async; keep concurrency small.
+- Process pools: probably unnecessary for this MVP. Consider them only after profiling reveals substantial CPU-bound work.
+- Caching: useful for immutable published packs and manifests, with explicit version-based invalidation. Do not cache progress in a way that can overwrite newer SQLite data.
+Measure before and after each change. For example, record cold-start time, time to open a lesson, search response time, and scrolling behavior with a representative 5,000-word dataset.
+4. Recommended menu and screen components
+The proposed image shows Today, Lessons, and Review. I recommend four persistent destinations:
+Destination	Purpose	Recommended Flet components
+Today	Continue the current lesson, start due reviews, and see a small daily summary.	NavigationBar, Card, ProgressBar, buttons
+Lessons	Browse lessons by course, level, topic, and completion.	SearchBar, Chip or SegmentedButton, ListView, ListTile
+Review	Show words due now and guide a focused review session.	Card, ProgressBar, answer controls, feedback panel
+Progress	Show learned and due words, lesson completion, and learning history.	Cards, progress indicators, simple charts if needed
+Put Settings, course selection, offline storage, and optional account sync in a top-right profile/settings menu. Keep the primary learning destinations visible. A four-item bottom bar fits Material’s guidance for three to five top-level mobile destinations. Material Design 3
 
-You are a senior Python, Flet, mobile, backend, and software architecture engineer.
-
-Build the application described below in phases. Work directly in this repository.
-
-## Working method
-
-1. Inspect the repository, existing files, and applicable project instructions before making changes.
-2. The repository may initially contain empty placeholder files. Populate or replace them as needed.
-3. Preserve useful existing code and user-provided data. Do not overwrite or delete vocabulary lists without a clear reason.
-4. Implement complete, working flows rather than mock screens or placeholder methods.
-5. Keep the system practical. Avoid microservices and unnecessary frameworks.
-6. Execute phases in order, but make reasonable implementation decisions without waiting for approval.
-7. At the end of each phase:
-   - Run the relevant checks.
-   - Fix failures caused by your changes.
-   - Update documentation.
-   - Report what is complete, what was tested, and any blockers.
-8. Do not claim that a build, device test, deployment, human content review, or app-store release succeeded unless it actually did.
-9. If credentials, a device, an SDK, a licensed dataset, or external infrastructure are unavailable, complete all independent work and document the exact remaining steps.
-10. Never commit secrets, signing keys, real API keys, personal learner data, or generated private content.
-11. Consult current official documentation when selecting Flet versions, build configuration, mobile-compatible dependencies, and deployment settings.
-12. If the proposed tree needs a justified change, make it and update the documentation.
-
-## Product goal
-
-Create a generic, offline-first vocabulary learning app.
-
-The developer can provide vocabulary lists for different languages and generate structured lesson packs from those lists.
-
-Examples:
-
-- Dutch vocabulary explained in English.
-- French vocabulary explained in English.
-- German vocabulary explained in Turkish.
-- Other language pairs supported by the content and the device.
-
-Do not hard-code Dutch, English, CEFR, or a particular vocabulary size into the core application.
-
-A course should support approximately 5,000 vocabulary entries, but other sizes must also work.
-
-### Target platforms
-
-- Android first.
-- iOS later.
-- Desktop development should be convenient, but desktop is not a substitute for Android testing.
-
-### Main learning flow
-
-1. The learner chooses an installed course.
-2. The learner sees the course's lessons and progress.
-3. A lesson displays a contextual paragraph and target vocabulary.
-4. The learner completes 5–10 fill-in-the-blank exercises.
-5. The app displays answers and explanations.
-6. The learner reviews vocabulary using spaced repetition.
-7. Lessons and progress work without internet.
-8. Optional account synchronization can be enabled in a later phase.
-
-### Technology
-
-- Mobile app: Python and Flet.
-- Local persistence: SQLite.
-- Content format: versioned JSON.
-- Content generation: separate Python CLI.
-- LLM: hosted provider such as Groq, accessed only by the generation tool or a future backend.
-- Optional backend: FastAPI and PostgreSQL.
-- Published content storage: bundled JSON initially; object storage can be added later.
-- Keep provider-specific code behind an interface.
-
-Do not include LLM API keys in the mobile app, packaged assets, source control, or client configuration.
-
----
-
-# Shared content and architecture requirements
-
-## Courses and language metadata
-
-Represent each course with metadata including:
-
-- Stable course ID.
-- Course title.
-- Language being learned, using a BCP 47 language tag where applicable.
-- Explanation or translation language.
-- Optional regional variant, such as Dutch used in Belgium.
-- Optional proficiency framework and level, such as CEFR and B1.
-- Content version and schema version.
-- Vocabulary source and license information where available.
-
-Use language-neutral names throughout the implementation.
-
-Do not assume that:
-
-- Every language uses the Latin alphabet.
-- All languages use spaces in the same way.
-- Every course uses CEFR.
-- Word forms can be matched through simple English-style lowercasing.
-- A translation is always a single word.
-- Every vocabulary list contains exactly 5,000 entries.
-
-Support Unicode from input through rendering, storage, validation, and export. Verify right-to-left rendering and script/font coverage where the platform supports them; document any language-specific limitations found.
-
-## Vocabulary source
-
-Define and document an extensible input format for developer-provided vocabulary lists.
-
-At minimum, support:
-
-- Stable vocabulary entry ID.
-- Source order.
-- Word or phrase.
-- Language being learned.
-- One or more translations.
-- Optional part of speech.
-- Optional level and level framework.
-- Optional example, notes, inflected forms, and regional usage.
-
-Support JSON first. Add CSV import only if it can be implemented without complicating the core flow.
-
-Detect duplicate IDs, missing required data, incompatible course language metadata, and malformed Unicode input.
-
-Preserve vocabulary ordering by default. Allow an explicit option for alternative selection later.
-
-Do not invent or silently download a copyrighted vocabulary dataset.
-
-## Lesson packs
-
-Each published pack should contain:
-
-- Stable pack ID.
-- Course ID.
-- Schema and content versions.
-- Title and optional level.
-- Contextual paragraph in the language being learned.
-- 5–10 target vocabulary entries by default.
-- Translations in the course's explanation language.
-- 5–10 fill-in-the-blank exercises.
-- Accepted answers and explanations.
-- Generation and review metadata.
-
-Provide a clear extension point for a different group size later.
-
-A vocabulary entry may have different surface forms in its paragraph and exercises. Represent those forms explicitly where needed.
-
-## Content validation
-
-Use versioned JSON schemas or an equivalent explicit validation contract.
-
-Validate at least:
-
-- Correct required fields and data types.
-- Supported schema versions.
-- Stable and unique course, pack, word, and exercise IDs.
-- Valid cross-references.
-- Target words match the selected source entries.
-- Required exercise counts and accepted answers.
-- Source ordering and coverage.
-- No accidental duplication of initial vocabulary assignments.
-- Language metadata consistency.
-- Content size and input limits.
-- A manifest matching the published packs.
-- Surface-form checks appropriate to the language where practical.
-
-Do not claim automatic validation proves linguistic quality.
-
-Implement a clear workflow:
-
-draft → machine validated → human reviewed → published
-
-A pack must not be marked human-reviewed automatically by the generator.
-
-The developer must be able to review, edit, approve, and publish packs deliberately.
-
-## Local data
-
-Use SQLite in durable, app-private storage.
-
-Separate:
-
-- Course and pack metadata.
-- Installed lesson content or references to content.
-- Lesson completion.
-- Individual review events.
-- Derived spaced-repetition state.
-- Optional sync metadata.
-
-Use database migrations. Stable vocabulary IDs must preserve progress when content is updated.
-
-Avoid storing learner progress in the cache directory.
-
-## Spaced repetition
-
-Implement a small, documented, deterministic scheduling algorithm.
-
-At minimum:
-
-- Record each review event.
-- Support Again, Hard, Good, and Easy ratings.
-- Calculate the next review time.
-- Track an algorithm version.
-- Use UTC internally and display local times.
-- Make the algorithm testable without Flet or network access.
-- Handle unanswered, incorrect, or repeated exercises sensibly.
-
-Do not present the algorithm as clinically or pedagogically proven unless supported by evidence.
-
-## Answer checking
-
-Implement a clear and documented answer-checking policy.
-
-At minimum:
-
-- Normalize Unicode consistently.
-- Handle leading and trailing whitespace.
-- Support multiple explicit accepted answers.
-- Handle case according to configurable course or exercise rules.
-- Preserve meaningful accents and script-specific distinctions by default.
-- Avoid assuming that transliteration or diacritic removal is always acceptable.
-
-Test with multiple scripts and language examples.
-
----
-
-# Phase 0 — Repository foundation
-
-## Goal
-
-Turn the empty scaffold into a runnable, maintainable development project.
-
-## Implement
-
-1. Configure separate dependencies for:
-   - Flet mobile app.
-   - Content generator.
-   - Optional backend.
-2. Choose compatible Python and Flet versions based on official documentation.
-3. Populate:
-   - `README.md`
-   - `AGENTS.md`
-   - `.gitignore`
-   - `.env.example`
-   - `pyproject.toml`
-   - `generator/pyproject.toml`
-   - `backend/pyproject.toml`
-   - `Makefile`
-4. Add code formatting, linting, and a test runner.
-5. Add a minimal Flet application shell.
-6. Add a minimal backend health endpoint, without implementing account sync yet.
-7. Configure CI for checks that can run without secrets or paid services.
-8. Document how to use the three existing virtual environments and install each dependency set.
-9. Ensure generated drafts, secrets, virtual environments, databases, and signing files are excluded from Git.
-10. Explain which components are shipped in the mobile app.
-
-## Acceptance criteria
-
-- The app starts locally.
-- A basic test and lint command run successfully.
-- The backend health endpoint is testable.
-- No real API credentials are required.
-- The repository contains clear setup instructions.
-
----
-
-# Phase 1 — Language-neutral content contracts
-
-## Goal
-
-Define and validate the content formats before building the full UI.
-
-## Implement
-
-1. Define course, vocabulary, lesson-pack, and manifest schemas.
-2. Implement typed domain models and validation.
-3. Create a small, original sample dataset for at least two language pairs.
-4. Include examples that exercise:
-   - Accents and non-ASCII text.
-   - Different translation languages.
-   - A phrase rather than only single words.
-5. Document how a developer adds a new vocabulary list.
-6. Add fixture packs for automated tests.
-7. Clearly mark sample content as demonstration content.
-
-## Acceptance criteria
-
-- Valid sample courses and packs pass validation.
-- Invalid IDs, missing answers, malformed references, and incompatible language metadata fail with helpful errors.
-- Tests verify Unicode round trips and ordering.
-- Adding a new language pair requires configuration and content, not app code changes.
-
----
-
-# Phase 2 — Content-generation pipeline
-
-## Goal
-
-Generate reviewable lesson packs from a developer-provided vocabulary list.
-
-## Implement
-
-1. Provide a Python CLI that can:
-   - Validate an input vocabulary list.
-   - Select words in order.
-   - Generate lesson-pack drafts.
-   - Validate drafts.
-   - Build a manifest.
-   - Publish explicitly approved packs.
-2. Support configurable batch sizes, defaulting to 5–10 words.
-3. Include a provider interface and a Groq-compatible implementation.
-4. Read provider credentials from the environment or an uncommitted local configuration.
-5. Include a fake provider for tests and offline development.
-6. Use structured responses where supported.
-7. Add timeouts, bounded retries, error reporting, and resumable generation.
-8. Avoid exposing secrets or sensitive content in logs.
-9. Record useful generation metadata, including provider/model identifier when available.
-10. Provide a manual review workflow and document how to correct a pack.
-11. Generate coverage reports showing assigned, unassigned, and duplicated vocabulary entries.
-12. Publish content atomically so a failed run does not leave a partial release.
-
-## Acceptance criteria
-
-- The pipeline runs end to end using the fake provider.
-- Real-provider generation is documented but does not run without an explicitly configured key.
-- Invalid provider responses cannot be published.
-- Human approval is explicit and auditable.
-- The generator never becomes a mobile runtime dependency.
-
----
-
-# Phase 3 — Offline learning MVP
-
-## Goal
-
-Deliver a usable offline learning experience.
-
-## Implement
-
-1. Course selection and course overview.
-2. Lesson list with progress.
-3. Lesson reading screen with paragraph, words, translations, and explanations.
-4. Fill-in-the-blank exercises with accepted answers and feedback.
-5. A review screen showing due vocabulary.
-6. Progress summaries.
-7. Local settings, including selected course.
-8. SQLite persistence and migrations.
-9. Import of bundled, validated lesson packs on first launch.
-10. Responsive layouts for common Android phone sizes.
-11. Basic accessibility:
-    - Readable font sizes.
-    - Sufficient contrast.
-    - Clear labels.
-    - Keyboard and screen-reader support where supported by Flet.
-12. Proper empty, loading, and error states.
-
-The app must remain useful offline after installation and must not require an account.
-
-## Acceptance criteria
-
-- A learner can complete a lesson, close the app, reopen it, and see retained progress.
-- Due reviews appear according to the scheduler.
-- A learner can study at least two sample language pairs.
-- No network connection is required for bundled content.
-- Database upgrades preserve existing learner progress.
-
----
-
-# Phase 4 — Content updates and reliability
-
-## Goal
-
-Make local content updates safe and maintainable.
-
-## Implement
-
-1. Version manifests and lesson packs.
-2. Import content updates without resetting progress.
-3. Handle unsupported schema versions with a clear message.
-4. Validate packs before installation.
-5. Use checksums to detect corruption.
-6. Install updates atomically and retain or restore the previous usable version on failure.
-7. Prevent duplicate word IDs and conflicting content imports.
-8. Provide a content export or diagnostic mechanism that does not expose private learner data by default.
-9. Define how removed or renamed vocabulary entries are handled.
-10. Add tests for interrupted updates, repeated imports, and invalid content.
-
-## Acceptance criteria
-
-- Reinstalling the same pack is safe.
-- Updating a pack preserves progress for unchanged stable word IDs.
-- A corrupted pack does not make the installed course unusable.
-- Error messages tell the learner or developer what happened.
-
----
-
-# Phase 5 — Android packaging and device readiness
-
-## Goal
-
-Prepare a release-quality Android application.
-
-## Implement
-
-1. Configure Flet Android package metadata:
-   - App name.
-   - Package identifier.
-   - Versioning.
-   - Icons and splash screen.
-   - Supported permissions.
-2. Build an APK for testing and an AAB for distribution when the environment supports it.
-3. Keep permissions minimal and justified.
-4. Test:
-   - First launch and content installation.
-   - Offline operation.
-   - App restart and persistence.
-   - Upgrade from a previous app version.
-   - Small screens and orientation changes.
-   - Android back navigation.
-   - Unicode and relevant font rendering.
-   - Low-storage and interrupted-import behavior where practical.
-5. Document signing and release steps without committing signing credentials.
-6. Measure approximate startup time, application size, and performance with a representative vocabulary dataset.
-7. Document known device-specific limitations.
-
-## Acceptance criteria
-
-- A release build succeeds in a supported environment.
-- A real Android device or emulator has been tested; state exactly which.
-- Offline study and persisted progress work in the packaged app.
-- If the required SDK or device is unavailable, provide the exact commands and a clear unverified status instead of claiming completion.
-
----
-
-# Phase 6 — Optional accounts and synchronization
-
-## Goal
-
-Allow learners to synchronize progress across devices while preserving offline use.
-
-Do not make an account mandatory.
-
-## Implement
-
-1. Define the sync contract in `docs/sync-design.md` before implementation.
-2. Add FastAPI and PostgreSQL persistence.
-3. Use a well-supported authentication approach with appropriate session and token handling.
-4. Scope all learner data to the authenticated account.
-5. Store review events with stable unique IDs for idempotent retries.
-6. Implement local-first sync:
-   - Record reviews locally first.
-   - Upload pending events when online.
-   - Download missing events using a cursor.
-   - Deduplicate repeated events.
-   - Recompute derived review state deterministically.
-7. Specify and test:
-   - Event ordering.
-   - Ties.
-   - Incorrect device clocks.
-   - Concurrent offline activity on multiple devices.
-   - Account sign-in after anonymous use.
-   - Sign-out and local-data behavior.
-8. Include safe retry, pagination, and failure handling.
-9. Provide account-data export and deletion mechanisms appropriate to the chosen authentication design.
-10. Store tokens using an appropriate platform-supported secure mechanism; do not hard-code secrets.
-11. Provide database migrations and automated authorization tests.
-12. Add a local development setup for the backend and database.
-
-## Acceptance criteria
-
-- Offline study still works while the server is unreachable.
-- Repeating the same upload does not duplicate progress.
-- Two devices converge under documented conflict rules.
-- One user cannot access another user's data.
-- Signing in does not silently discard anonymous local progress.
-- Sync failures are visible and recoverable.
-
----
-
-# Phase 7 — Downloadable content and on-demand generation
-
-## Goal
-
-Allow optional course downloads and prepare controlled server-side generation.
-
-## Implement
-
-### Downloadable content
-
-1. Serve versioned course manifests and packs.
-2. Allow learners to download selected courses for offline use.
-3. Validate downloaded content and checksums before activation.
-4. Resume or retry interrupted downloads safely.
-5. Show download state and approximate storage use.
-6. Preserve existing lessons if an update fails.
-
-### On-demand generation
-
-1. Add an authenticated generation-job API.
-2. Run provider calls on the server or in a worker, never in the app.
-3. Use a persistent job state and a bounded execution model.
-4. Add:
-   - Input validation.
-   - Per-user quotas and rate limits.
-   - Timeouts and retry limits.
-   - Cost controls.
-   - Logging that does not expose secrets.
-   - Clear failure states.
-5. Mark generated output distinctly from editorially reviewed content.
-6. Validate generated content before making it available.
-7. Do not automatically claim that generated content has been reviewed.
-8. Keep this feature optional and disable it cleanly when no provider is configured.
-
-## Acceptance criteria
-
-- Previously downloaded lessons remain usable offline.
-- Interrupted or corrupt downloads do not replace valid local content.
-- API keys are present only in trusted server-side configuration.
-- Generation jobs cannot run without appropriate authorization and limits.
-- Tests run without paid provider calls through a fake provider.
-
----
-
-# Phase 8 — iOS readiness
-
-## Goal
-
-Prepare the shared codebase for later iOS distribution.
-
-## Implement
-
-1. Review all dependencies for iOS compatibility.
-2. Remove assumptions specific to Android paths, permissions, or navigation.
-3. Document Apple development prerequisites, signing, privacy declarations, and build steps.
-4. Test on an iOS simulator or device when a suitable macOS environment is available.
-5. Verify:
-   - Offline operation.
-   - SQLite persistence.
-   - App upgrades.
-   - Unicode rendering.
-   - Secure token storage if accounts are enabled.
-6. Record platform-specific limitations and required follow-up work.
-
-## Acceptance criteria
-
-- Shared application logic has no unnecessary Android-only dependency.
-- Any actual iOS build or test is reported accurately.
-- If macOS, signing, or a simulator is unavailable, provide reproducible instructions and identify iOS as unverified.
-
----
-
-# Phase 9 — Production hardening and release
-
-## Goal
-
-Prepare the application and optional backend for a controlled production release.
-
-## Implement
-
-1. Add meaningful automated tests for:
-   - Content validation and imports.
-   - Database migrations.
-   - Scheduler behavior.
-   - Unicode answer checking.
-   - Offline learning flows.
-   - Backend authentication and authorization.
-   - Sync conflicts and retries.
-   - Generation limits and provider failures.
-2. Configure CI to run applicable checks without production secrets.
-3. Add structured, privacy-conscious error logging.
-4. Document backend deployment, configuration, backups, restore testing, and rollback.
-5. Document content review and release processes.
-6. Prepare a release checklist covering:
-   - Real-device testing.
-   - Content licensing and human review.
-   - Privacy information.
-   - Account deletion and export, if accounts are enabled.
-   - Dependency review.
-   - Signing and versioning.
-   - Monitoring and incident response.
-   - App-store assets and submission requirements.
-7. Verify that app packages contain no LLM keys or backend secrets.
-8. Record known limitations and unresolved production blockers.
-
-## Acceptance criteria
-
-- All applicable automated checks pass.
-- A release candidate is buildable in a properly provisioned environment.
-- The documentation distinguishes completed verification from manual steps still required.
-- No production deployment or store publication is performed without the necessary credentials and explicit authorization.
-- Do not label the product production-ready if critical content review, security, device testing, or release requirements remain incomplete.
-
----
-
-# Final deliverables
-
-When work is complete, provide:
-
-1. A concise architecture overview.
-2. The final project tree.
-3. Commands to install and run each component.
-4. Commands to validate a vocabulary list and generate lesson drafts.
-5. Instructions for adding a new language pair.
-6. Instructions for reviewing and publishing packs.
-7. Android build and test commands.
-8. Backend and synchronization setup, if implemented.
-9. Test results and any build artifacts actually produced.
-10. A clear list of manual checks, unavailable infrastructure, and remaining production blockers.

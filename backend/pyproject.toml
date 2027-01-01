@@ -15,7 +15,11 @@ dependencies = [
     "pyjwt>=2.10.1",
     "sqlalchemy>=2.1.10",
     "uvicorn[standard]>=0.58.0",
+    "vocab-content-contract",
 ]
+
+[tool.uv.sources]
+vocab-content-contract = { path = "../content-contract", editable = false }
 
 [dependency-groups]
 dev = [

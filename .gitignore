@@ -32,6 +32,10 @@ __pycache__/
 coverage.xml
 htmlcov/
 *.egg-info/
+__pypackages__/
+.tox/
+.nox/
+.cache/
 
 # Flet and build outputs
 .flet/
@@ -45,6 +49,7 @@ local.properties
 *.ipa
 *.xcarchive
 *.dSYM/
+.fleet/
 
 # Local databases and learner data
 *.sqlite
@@ -55,6 +60,20 @@ local.properties
 *.db-wal
 *.db-shm
 
+# Logs, scratch files, and local backups
+*.log
+*.tmp
+*.temp
+*.bak
+*.orig
+*.swp
+*.swo
+*~
+*.dump
+*.backup
+backups/
+
 # Generated or unreviewed content drafts
 content/drafts/*
 !content/drafts/.gitkeep
+data/

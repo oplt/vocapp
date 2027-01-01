@@ -8,8 +8,17 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from jsonschema import Draft202012Validator
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel
+from vocab_content_contract.validation import (
+    ContentContractError,
+    parse_content_model,
+)
+from vocab_content_contract.validation import (
+    validate_course_vocabulary as validate_shared_course_vocabulary,
+)
+from vocab_content_contract.validation import (
+    validate_pack_for_course as validate_shared_pack_for_course,
+)
 
 from vocab_generator.models import (
     SCHEMA_VERSION,
@@ -20,8 +29,6 @@ from vocab_generator.models import (
     ManifestPackEntry,
     Vocabulary,
     ensure_languages_compatible,
-    languages_compatible,
-    parse_language_tag,
 )
 
 DEFAULT_SCHEMA_DIR = Path(__file__).resolve().parents[2] / "content" / "schemas"
@@ -60,70 +67,33 @@ def load_schema(name: str) -> dict[str, Any]:
     return schema
 
 
-def _format_location(location: Any) -> str:
-    rendered = "$"
-    for part in location:
-        if isinstance(part, int):
-            rendered += f"[{part}]"
-        else:
-            rendered += f".{part}"
-    return rendered
-
-
-def _format_model_errors(exc: ValidationError) -> list[str]:
-    formatted: list[str] = []
-    for error in exc.errors():
-        message = error["msg"]
-        if message.startswith("Value error, "):
-            message = message.removeprefix("Value error, ")
-        formatted.append(f"{_format_location(error['loc'])}: {message}")
-    return formatted
-
-
-def _validate_shape(data: Any, schema_name: str, *, source: str) -> None:
-    validator = Draft202012Validator(load_schema(schema_name))
-    errors = sorted(
-        validator.iter_errors(data),
-        key=lambda error: ([str(part) for part in error.absolute_path], error.message),
-    )
-    if errors:
-        formatted: list[str] = []
-        for error in errors:
-            message = error.message
-            description = error.schema.get("description")
-            if error.validator == "pattern" and description:
-                message = f"{message} ({description})"
-            formatted.append(f"{_format_location(error.absolute_path)}: {message}")
-        raise ContentValidationError([f"{source}: {line}" for line in formatted])
-
-
-def _validate_model(model_type: type[BaseModel], data: Any, *, source: str) -> Any:
+def _parse_content_model(
+    model_type: type[BaseModel],
+    data: Any,
+    schema_name: str,
+    *,
+    source: str,
+) -> Any:
     try:
-        return model_type.model_validate(data)
-    except ValidationError as exc:
-        raise ContentValidationError(
-            [f"{source}: {line}" for line in _format_model_errors(exc)]
-        ) from exc
+        return parse_content_model(data, model_type, load_schema(schema_name))
+    except ContentContractError as exc:
+        raise ContentValidationError([f"{source}: {line}" for line in exc.errors]) from exc
 
 
 def parse_course(data: Any, *, source: str = "<course>") -> Course:
-    _validate_shape(data, "course", source=source)
-    return _validate_model(Course, data, source=source)
+    return _parse_content_model(Course, data, "course", source=source)
 
 
 def parse_vocabulary(data: Any, *, source: str = "<vocabulary>") -> Vocabulary:
-    _validate_shape(data, "vocabulary", source=source)
-    return _validate_model(Vocabulary, data, source=source)
+    return _parse_content_model(Vocabulary, data, "vocabulary", source=source)
 
 
 def parse_lesson_pack(data: Any, *, source: str = "<lesson-pack>") -> LessonPack:
-    _validate_shape(data, "lesson-pack", source=source)
-    return _validate_model(LessonPack, data, source=source)
+    return _parse_content_model(LessonPack, data, "lesson-pack", source=source)
 
 
 def parse_manifest(data: Any, *, source: str = "<manifest>") -> Manifest:
-    _validate_shape(data, "manifest", source=source)
-    return _validate_model(Manifest, data, source=source)
+    return _parse_content_model(Manifest, data, "manifest", source=source)
 
 
 def _read_json(path: Path) -> Any:
@@ -237,32 +207,11 @@ def _check_vocabulary_matches_course(
     course: Course,
     vocabulary: Vocabulary,
 ) -> None:
-    _require_compatible(
-        course.target_language,
-        vocabulary.language,
-        context=f"course {course.id!r} vocabulary language",
-    )
-    for entry in vocabulary.entries:
-        has_explanation_translation = any(
-            languages_compatible(translation_language, course.explanation_language)
-            for translation_language in entry.translations
-        )
-        if has_explanation_translation:
-            continue
-        explanation_primary = parse_language_tag(course.explanation_language)[0]
-        conflicting = [
-            tag for tag in entry.translations if parse_language_tag(tag)[0] == explanation_primary
-        ]
-        if conflicting:
-            detail = (
-                f"translation language metadata {conflicting!r} is incompatible "
-                f"with explanation_language {course.explanation_language!r}"
-            )
-        else:
-            detail = f"missing translation for explanation_language {course.explanation_language!r}"
-        raise ContentValidationError(
-            [f"course {course.id!r} vocabulary entry {entry.id!r}: {detail}"]
-        )
+    try:
+        validate_shared_course_vocabulary(course, vocabulary)
+    except (ContentContractError, ValueError) as exc:
+        errors = exc.errors if isinstance(exc, ContentContractError) else [str(exc)]
+        raise ContentValidationError(errors) from exc
 
 
 def validate_course_vocabulary(course: Course, vocabulary: Vocabulary) -> None:
@@ -280,40 +229,11 @@ def _check_pack_matches_course(
     course: Course,
     vocabulary: Vocabulary,
 ) -> None:
-    if pack.course_id != course.id:
-        raise ContentValidationError(
-            [
-                f"lesson pack {pack.id!r}: course_id {pack.course_id!r} does not "
-                f"match course {course.id!r}"
-            ]
-        )
-    _require_compatible(
-        course.target_language,
-        pack.target_language,
-        context=f"lesson pack {pack.id!r} target_language",
-    )
-    _require_compatible(
-        course.explanation_language,
-        pack.explanation_language,
-        context=f"lesson pack {pack.id!r} explanation_language",
-    )
-    vocabulary_ids = {entry.id for entry in vocabulary.entries}
-    for target_word in pack.target_words:
-        if target_word.vocabulary_id not in vocabulary_ids:
-            raise ContentValidationError(
-                [
-                    f"lesson pack {pack.id!r}: target word references unknown "
-                    f"vocabulary_id {target_word.vocabulary_id!r}"
-                ]
-            )
-    for exercise in pack.exercises:
-        if exercise.vocabulary_id not in vocabulary_ids:
-            raise ContentValidationError(
-                [
-                    f"lesson pack {pack.id!r}: exercise {exercise.id!r} references "
-                    f"unknown vocabulary_id {exercise.vocabulary_id!r}"
-                ]
-            )
+    try:
+        validate_shared_pack_for_course(pack, course, vocabulary)
+    except (ContentContractError, ValueError) as exc:
+        errors = exc.errors if isinstance(exc, ContentContractError) else [str(exc)]
+        raise ContentValidationError(errors) from exc
 
 
 def validate_bundle(root: Path | str) -> ContentBundle:

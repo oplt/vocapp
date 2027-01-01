@@ -9,7 +9,11 @@ dependencies = [
     "httpx>=0.29.0",
     "jsonschema>=4.26.0",
     "pydantic>=2.14.4",
+    "vocab-content-contract",
 ]
+
+[tool.uv.sources]
+vocab-content-contract = { path = "../content-contract", editable = false }
 
 [project.scripts]
 vocab-generator = "vocab_generator.cli:main"

@@ -30,11 +30,12 @@ def verify_password(password: str, password_hash: str) -> bool:
         return False
 
 
-def create_access_token(account_id: str) -> str:
+def create_access_token(account_id: str, auth_version: int = 0) -> str:
     settings = get_settings()
     now = datetime.now(UTC)
     payload = {
         "sub": account_id,
+        "ver": auth_version,
         "iat": now,
         "exp": now + timedelta(minutes=settings.access_token_minutes),
     }
@@ -59,6 +60,10 @@ def get_current_account(
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid or expired token") from None
 
     account = db.scalar(select(Account).where(Account.id == account_id))
-    if account is None:
+    if (
+        account is None
+        or not account.email_verified
+        or payload.get("ver", 0) != account.auth_version
+    ):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Account not found")
     return account
